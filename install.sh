@@ -142,7 +142,7 @@ if [[ "${1-}" == "--recover-runtime-service" ]]; then
     "$@"
 fi
 
-[[ "$(uname -s)" == "Darwin" ]] || fail "agent-runtime install.sh supports macOS only."
+[[ "$(uname -s)" == "Darwin" ]] || fail "install.sh supports macOS only."
 command -v git >/dev/null 2>&1 || fail "git is required."
 source "$ROOT/macos/packaging_python.sh"
 PACKAGING_PYTHON="$(resolve_packaging_python "INSTALL ERROR")"
@@ -154,14 +154,14 @@ TUNNEL_CLIENT="$(command -v tunnel-client)"
 LAUNCHCTL="$(command -v launchctl)"
 
 GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-[[ -n "$GIT_ROOT" ]] || fail "run install.sh from a Git clone of agent-runtime."
+[[ -n "$GIT_ROOT" ]] || fail "run install.sh from a Git clone of macos-mcp."
 GIT_ROOT="$(cd "$GIT_ROOT" && pwd -P)"
-[[ "$GIT_ROOT" == "$ROOT" ]] || fail "install.sh must run from the agent-runtime checkout root."
+[[ "$GIT_ROOT" == "$ROOT" ]] || fail "install.sh must run from the macos-mcp checkout root."
 
 REMOTE="$(git config --get remote.origin.url || true)"
 case "$REMOTE" in
-  https://github.com/phatnguyen03022001/agent-runtime.git|git@github.com:phatnguyen03022001/agent-runtime.git) ;;
-  *) fail "origin must identify phatnguyen03022001/agent-runtime exactly." ;;
+  https://github.com/phatnguyen03022001/macos-mcp.git|git@github.com:phatnguyen03022001/macos-mcp.git) ;;
+  *) fail "origin must identify phatnguyen03022001/macos-mcp exactly." ;;
 esac
 
 WORKSPACE_ROOT="$(dirname "$ROOT")"

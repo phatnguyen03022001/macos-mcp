@@ -83,9 +83,11 @@ class Task0141ProductizationTests(unittest.TestCase):
                     )
         return tuple(rows)
 
-    def _ready_preflight_fixture(self, temp: Path):
+    def _ready_preflight_fixture(
+        self, temp: Path, *, origin: str = "https://github.com/phatnguyen03022001/macos-mcp.git"
+    ):
         workspace = temp / "workspace"
-        root = workspace / "agent-runtime"
+        root = workspace / "macos-mcp"
         home = temp / "home"
         tools = temp / "tools"
         root.mkdir(parents=True)
@@ -123,7 +125,7 @@ class Task0141ProductizationTests(unittest.TestCase):
                 return subprocess.CompletedProcess(argv, 0, str(Path(argv[2]).resolve()) + "\n", "")
             if argv[:2] == ["/usr/bin/git", "-C"] and argv[3:] == ["config", "--get", "remote.origin.url"]:
                 return subprocess.CompletedProcess(
-                    argv, 0, "https://github.com/phatnguyen03022001/agent-runtime.git\n", ""
+                    argv, 0, origin + "\n", ""
                 )
             if argv == ["/usr/bin/xcrun", "--find", "swift"]:
                 return subprocess.CompletedProcess(argv, 0, "/usr/bin/swift\n", "")
@@ -164,6 +166,29 @@ class Task0141ProductizationTests(unittest.TestCase):
                 self.assertNotIn(secret, encoded)
                 self.assertNotIn(secret, human)
             self.assertTrue(all(check["status"] == "pass" for check in first["checks"]))
+
+    def test_preflight_requires_exact_repository_origin(self) -> None:
+        cases = (
+            ("https://github.com/phatnguyen03022001/macos-mcp.git", True),
+            ("git@github.com:phatnguyen03022001/macos-mcp.git", True),
+            ("https://github.com/phatnguyen03022001/agent-runtime.git", False),
+            ("https://github.com/phatnguyen03022001/unrelated.git", False),
+            ("git@github.com:unrelated/macos-mcp.git", False),
+        )
+        for origin, accepted in cases:
+            with self.subTest(origin=origin), tempfile.TemporaryDirectory() as td:
+                root, home, environ, patches, _ = self._ready_preflight_fixture(Path(td), origin=origin)
+                for patcher in patches:
+                    patcher.start()
+                try:
+                    report = preflight.collect_report(root, home, environ=environ)
+                finally:
+                    for patcher in reversed(patches):
+                        patcher.stop()
+                check = next(item for item in report["checks"] if item["id"] == "repository")
+                self.assertEqual(check["status"], "pass" if accepted else "fail")
+                self.assertEqual(check["reason_code"], "OK" if accepted else "REPOSITORY_IDENTITY_INVALID")
+                self.assertEqual(report["status"], "ready" if accepted else "blocked")
 
     def test_preflight_tunnel_client_structured_reason_matrix(self) -> None:
         cases = (

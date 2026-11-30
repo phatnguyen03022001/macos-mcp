@@ -184,13 +184,13 @@ fi
             self.assertFalse(capture.exists())
 
     def _install_fixture(self, temp: Path) -> tuple[Path, Path, Path, Path]:
-        repo = temp / "agent-runtime"
+        repo = temp / "macos-mcp"
         home = temp / "home"
         bin_dir = temp / "bin"
         capture = bin_dir / "capture.log"
         repo.mkdir(); home.mkdir(); bin_dir.mkdir()
         subprocess.run(["git", "init", "-q", "-b", "dev", str(repo)], check=True)
-        subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:phatnguyen03022001/agent-runtime.git"], check=True)
+        subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:phatnguyen03022001/macos-mcp.git"], check=True)
         shutil.copy2(ROOT / "install.sh", repo / "install.sh")
         (repo / "install.sh").chmod(0o700)
         shutil.copy2(ROOT / ".env.example", repo / ".env.example")
@@ -430,6 +430,27 @@ esac
         lines += [f"AGENT_RUNTIME_WORKSPACE_ROOT={repo.parent}"]
         self._write(path, "\n".join(lines) + "\n")
         return path
+
+    def test_install_requires_exact_repository_origin(self) -> None:
+        cases = (
+            ("https://github.com/phatnguyen03022001/macos-mcp.git", True),
+            ("git@github.com:phatnguyen03022001/macos-mcp.git", True),
+            ("https://github.com/phatnguyen03022001/agent-runtime.git", False),
+            ("https://github.com/phatnguyen03022001/unrelated.git", False),
+            ("git@github.com:unrelated/macos-mcp.git", False),
+        )
+        for origin, accepted in cases:
+            with self.subTest(origin=origin), tempfile.TemporaryDirectory() as raw:
+                repo, home, bin_dir, capture = self._install_fixture(Path(raw))
+                subprocess.run(["git", "-C", str(repo), "remote", "set-url", "origin", origin], check=True)
+                result = self._run_install(repo, home, bin_dir, capture, api_key="test-key", tunnel_id="test-tunnel")
+                if accepted:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("origin must identify phatnguyen03022001/macos-mcp exactly.", result.stderr)
+                    self.assertFalse(capture.exists())
+                    self.assertFalse((home / "Library/Application Support/Agent Runtime/runtime.env").exists())
 
     def test_install_first_bootstrap_accepts_process_environment_credentials_and_keeps_source_precedence(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

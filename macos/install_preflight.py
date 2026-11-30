@@ -23,8 +23,8 @@ import package_provenance
 import runtime_config
 
 EXPECTED_ORIGINS = {
-    "https://github.com/phatnguyen03022001/agent-runtime.git",
-    "git@github.com:phatnguyen03022001/agent-runtime.git",
+    "https://github.com/phatnguyen03022001/macos-mcp.git",
+    "git@github.com:phatnguyen03022001/macos-mcp.git",
 }
 RUNTIME_ENV_RELATIVE = Path("Library/Application Support/Agent Runtime/runtime.env")
 CUTOVER_RELATIVE = Path("Library/Application Support/Agent Runtime/cutover-transaction")
@@ -284,7 +284,7 @@ def collect_report(
             "repository",
             "pass" if repo_ok else "fail",
             "OK" if repo_ok else "REPOSITORY_IDENTITY_INVALID",
-            "Canonical repository root and origin identity are valid." if repo_ok else "Run preflight from the canonical agent-runtime clone with the exact origin.",
+            "Canonical repository root and origin identity are valid." if repo_ok else "Run preflight from the canonical macos-mcp clone with the exact origin.",
             action_class=ACTION_STOP,
         )
     )
